@@ -1,28 +1,28 @@
 # BlueMoon
 
-Website tiếng Việt quản lý cư trú, khoản thu và thanh toán thử nghiệm cho một chung cư; ba vai trò **quản lý**, **kế toán**, **cư dân**. Dữ liệu mẫu hư cấu, SMS và thanh toán local được ghi rõ là mô phỏng.
+A Vietnamese-language web app for managing residents, charges, and sandbox payments in an apartment building. It supports three roles: **property manager**, **accountant**, and **resident**. Sample data is fictional, and local SMS and payment flows are labeled as simulations.
 
-React + TypeScript, Express, Prisma, PostgreSQL. Một Express service phục vụ cả API và bản dựng React. Phiên đăng nhập lưu trong PostgreSQL, cookie HttpOnly; không lưu token phiên trong localStorage.
+Built with React, TypeScript, Express, Prisma, and PostgreSQL. One Express service serves both the API and the React build. Sessions are stored in PostgreSQL with an HttpOnly cookie. Session tokens stay out of localStorage.
 
-## Chạy trên máy hiện tại
+## Run with the existing local database
 
-Database riêng tại `.local/pgdata`, cổng **55432**; địa chỉ `127.0.0.1` và cổng đã được lưu trong cấu hình cluster. `.env` đã có cấu hình local và không được đưa lên Git. Nếu database chưa chạy, mở PowerShell trong project:
+The dedicated database lives at `.local/pgdata`. The cluster configuration uses `127.0.0.1` on port **55432**. The local settings are in `.env`, which is excluded from Git. If the database is stopped, open PowerShell in the project directory:
 
 ```powershell
 & 'C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe' -D "$PWD\.local\pgdata" status
-# Chỉ chạy dòng sau nếu status báo chưa chạy:
+# Run the next line only if the status reports that PostgreSQL is stopped:
 & 'C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe' -D "$PWD\.local\pgdata" -l "$PWD\.local\postgres.log" start
 npm run build
 npm start
 ```
 
-Mở **http://localhost:3000**, dừng server bằng Ctrl+C. Windows: dừng Node server trước `prisma generate`/`npm run build` nếu gặp lỗi khóa `query_engine-windows.dll.node`.
+Open **http://localhost:3000**. Press Ctrl+C to stop the server. On Windows, if `query_engine-windows.dll.node` is locked, stop the Node server before running `prisma generate` or `npm run build`.
 
-Tài khoản demo local: `manager@bluemoon.local`, `accountant@bluemoon.local`, `resident@bluemoon.local`; mật khẩu chung **`BlueMoon2026!`**. Đây là thông tin công khai cho dữ liệu mẫu, không dùng làm tài khoản quản trị công khai trên Internet.
+The local demo accounts are `manager@bluemoon.local`, `accountant@bluemoon.local`, and `resident@bluemoon.local`. Their shared password is **`BlueMoon2026!`**. These public credentials are for sample data only. Use separate administrator credentials for any public deployment.
 
-## Cài mới
+## Install from scratch
 
-Cần Node 22/24 và PostgreSQL. Tạo database riêng `bluemoon`; tài khoản kết nối cần quyền tạo bảng/schema. Chép `.env.example` thành `.env`, điền `DATABASE_URL`; giữ `NODE_ENV=development`, `DEMO_MODE=true`, `APP_URL=http://localhost:3000` cho local. Chưa cần Gmail/VNPAY.
+Requires Node.js 22 or 24 and PostgreSQL. Create a dedicated database named `bluemoon` and use an account with permission to create tables and schemas. Copy `.env.example` to `.env`, set `DATABASE_URL`, and keep `NODE_ENV=development`, `DEMO_MODE=true`, and `APP_URL=http://localhost:3000` for local use. Gmail and VNPAY configuration are optional for local setup.
 
 ```powershell
 npm ci
@@ -32,21 +32,21 @@ npm run build
 npm start
 ```
 
-Seed gồm 30 căn và sáu tháng 04–09/2026, có chuyển đi/chuyển vào, xe, điện nước, thanh toán một phần, nợ và điều chỉnh. Seed tiếp tục phần còn thiếu nếu bị ngắt; sau audit `SEED_COMPLETE` sẽ không ghi lại hoặc xóa dữ liệu đã sửa.
+The seed covers 30 apartments and six months from April through September 2026. It includes move-ins and move-outs, vehicles, utilities, partial payments, outstanding balances, and adjustments. An interrupted seed resumes unfinished work. After the `SEED_COMPLETE` audit event, rerunning the seed preserves edited data.
 
-Khi phát triển, mở hai terminal `npm run dev` và `npm run dev:web`, truy cập http://localhost:5173. Không chạy `npm start` đồng thời với `npm run dev` trên cổng 3000.
+For development, run `npm run dev` and `npm run dev:web` in separate terminals, then open http://localhost:5173. Use either `npm start` or `npm run dev` on port 3000.
 
-## Luồng trình diễn
+## Demo workflows
 
-- Quản lý cấp tài khoản hộ, lưu lịch sử cư trú/số người/xe. Tài khoản mới phải đổi mật khẩu tạm, xác minh email.
-- Kế toán nhập đơn giá/chỉ số, lập nháp tháng, kiểm tra cách tính rồi phát hành những khoản đủ dữ liệu. Thiếu chỉ số chỉ chặn phí điện/nước tương ứng.
-- Cư dân xem đúng hộ mình, chọn một khoản để nộp đủ hoặc một phần, xem phiếu và thông báo. Local dùng trang thanh toán mô phỏng; online cần cấu hình VNPAY Sandbox.
-- Quản lý điều chỉnh, ghi giảm/khôi phục nợ và hủy phiếu nhập tay có lý do. Hoàn tiền là ghi nhận khoản đã hoàn bên ngoài, cần số dư còn lại của đúng phiếu; không có API chuyển tiền hoàn tự động.
-- Báo cáo chọn tháng/quý, xuất Excel hoặc In/Lưu PDF. Tiền nhận tính theo ngày giờ Việt Nam; phân bổ số dư không tính là thu mới. Dư nợ/phải thu là trạng thái hiện tại của các khoản trong kỳ, không phải ảnh chụp chốt sổ quá khứ.
+- Property managers create household accounts and record changes in occupancy, resident counts, and vehicles. New users must change their temporary password and verify their email address.
+- Accountants enter rates and meter readings, draft monthly bills, review the calculations, and issue charges with complete data. A missing reading blocks only the corresponding electricity or water charge.
+- Residents can view their own household, select a charge, pay it in full or in part, and view receipts and notifications. The local setup uses a simulated checkout. Online payments require VNPAY Sandbox configuration.
+- Property managers can make adjustments, write off or restore debt, and void manually entered receipts with a reason. The refund workflow records money returned outside the system and checks the remaining refundable amount on the original receipt.
+- Reports support monthly and quarterly views, Excel export, and the browser's print or save-to-PDF feature. Cash receipts use Vietnam local time. Applying a balance does not count as a new receipt. Outstanding balances and receivables reflect the current state of charges in the selected period.
 
-Ngày chuyển đi/ngừng gửi xe không tính phí. Phí tháng chia theo số ngày thực; điện nước lấy chênh chỉ số, không chia ngày. Từng khoản làm tròn half-up đến một đồng sau khi cộng các khoảng. Nợ hộ cũ vẫn thuộc hộ cũ; hộ mới không chịu thay. Ghi giảm nợ không có nghĩa là đã thanh toán.
+Move-out and parking cancellation dates are excluded from billing. Monthly charges are prorated by the number of days in the month. Electricity and water charges use the difference between meter readings. Each charge is rounded half-up to the nearest đồng after amounts from all intervals are combined. Previous households retain their outstanding balances. A write-off does not count as a payment.
 
-## Kiểm thử và mã nguồn
+## Testing and source code
 
 ```powershell
 npm test
@@ -54,20 +54,19 @@ npm run build
 npm audit
 ```
 
-`npm test` cần PostgreSQL. Kiểm thử tích hợp tự tạo schema `bm_test_<pid>_<timestamp>`, chạy migrations và xóa **chỉ schema tạm đó** khi xong, không reset database demo. Kiểm thử Apps Script dùng dịch vụ Google giả lập và không gửi email thật.
+`npm test` requires PostgreSQL. Integration tests create a temporary schema named `bm_test_<pid>_<timestamp>`, apply migrations, and remove only that schema when finished. The demo database stays intact. Apps Script tests mock Google services, so they send no email.
 
-- `src/`: giao diện và gọi API; `server/`: auth, cư trú, tính phí, sổ thu, VNPAY, outbox, báo cáo.
-- `prisma/`: schema/migrations; `tests/`: nghiệp vụ, API/DB, OTP, chữ ký, đồng thời và email bridge.
-- `integrations/apps-script/`: Gmail bridge và lịch daily.
-- [Yêu cầu](docs/REQUIREMENTS.md), [đối chiếu kiểm thử](docs/TRACEABILITY.md), [kiểm thử trình duyệt](docs/BROWSER_QA.md), [trạng thái thực hiện](docs/IMPLEMENTATION_STATUS.md).
+- `src/`: user interface and API client. `server/`: authentication, residency, billing, receipts, VNPAY, the outbox, and reports.
+- `prisma/`: schema and migrations. `tests/`: business rules, API and database behavior, OTP, signatures, concurrency, and the email bridge.
+- `integrations/apps-script/`: Gmail bridge and daily schedule.
+- [Requirements](docs/REQUIREMENTS.md), [test traceability](docs/TRACEABILITY.md), [browser QA](docs/BROWSER_QA.md), [implementation status](docs/IMPLEMENTATION_STATUS.md).
 
-API có prefix `/api/v1`: `auth`, `households`, `apartments`, `vehicles`, `readings`, `fees`, `billing-periods/generate`, `charges`, `payments`, `campaigns`, `reports`, `notifications`, `staff`, `audit`. Quyền kiểm tra tại server. Danh sách dùng `page`, `limit` (1–100), `search`; trường sort được giới hạn theo tài nguyên.
+The API uses the `/api/v1` prefix: `auth`, `households`, `apartments`, `vehicles`, `readings`, `fees`, `billing-periods/generate`, `charges`, `payments`, `campaigns`, `reports`, `notifications`, `staff`, and `audit`. The server enforces permissions. List endpoints accept `page`, `limit` (1–100), and `search`. Allowed sort fields vary by resource.
 
-## Online và tài nguyên
+## Deployment and assets
 
-[Hướng dẫn Render, Neon, Gmail và VNPAY Sandbox](docs/DEPLOYMENT.md). Chưa triển khai bên ngoài, chưa xác nhận email tới hộp thư hay callback Sandbox thực. Dùng miền miễn phí Render, không cần mua tên miền.
+The [Render, Neon, Gmail, and VNPAY Sandbox guide](docs/DEPLOYMENT.md) covers online setup. A free Render subdomain is sufficient. External deployment, inbox delivery, and live Sandbox callbacks remain unverified.
 
-Logo mặt trăng/tòa nhà là SVG của project. Ảnh nền [Baruk Granda / Unsplash](https://unsplash.com/photos/modern-apartment-building-at-dusk-with-lit-windows-h88Wet8W2hM), theo [Unsplash License](https://unsplash.com/license), lưu trong `public/`. Không dùng logo Vinhomes.
+The moon and building logo is an original project SVG. The background image is by [Baruk Granda / Unsplash](https://unsplash.com/photos/modern-apartment-building-at-dusk-with-lit-windows-h88Wet8W2hM), is available under the [Unsplash License](https://unsplash.com/license), and is stored in `public/`. The project uses its own logo.
 
-Nguồn môn học là Pr01/Pr03 và C7.6 trong `../Slide_md`, kết hợp quyết định của người dùng. Chưa có rubric chấm điểm chính thức. `START_PROMPT.md` và [cấu hình nhóm ban đầu](docs/AGENT_WORKFLOW.md) là tài liệu khởi động lịch sử; người dùng đã cho phép triển khai trong hội thoại.
-# blue-moon
+The coursework references are Pr01, Pr03, and C7.6 in `../Slide_md`, along with decisions made with the user. An official grading rubric is pending. `START_PROMPT.md` and the [initial team workflow](docs/AGENT_WORKFLOW.md) document the original setup. Implementation was approved in the project conversation.
